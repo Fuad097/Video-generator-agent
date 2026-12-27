@@ -22,11 +22,21 @@ Placeholder-lər `core/providers/factory.py`-də seçilir. Real provayderləri
 - Hər səhnə üçün API xərc hesablayıcısı (model + tier əsasında).
 - `model_router` seçimini xərc büdcəsinə bağla.
 
-## 4. Faza 3 — SaaS
-- FastAPI backend (`api/`), auth, Stripe billing.
-- Celery/Redis növbə (`workers/`) — video generasiya uzun çəkir.
-- Next.js web UI (`web/`).
+## 4. Faza 3 — SaaS: qalan işlər
+Hazırdır: FastAPI backend, API-key auth, kredit sistemi, thread növbəsi, sadə veb UI.
+Qalan:
+- **Stripe** — `POST /billing/checkout` hazırda 501 qaytarır; Checkout + webhook ilə kredit əlavə et.
+- **Celery/Redis** — `workers/queue.py`-də eyni `submit()` imzası ilə adapter (çoxlu server üçün).
+- **Postgres** — `core/db.py` sxemi SQLite-dadır; production üçün köçür.
+- **Next.js UI** — `web/index.html` hazırda tək səhifədir; tam SaaS paneli.
+- **Kanal sahibliyi** — kanallar hələ `channels/<id>/bible.json` fayllarıdır və bütün
+  istifadəçilər arasında paylaşılır. İctimai buraxılışdan əvvəl kanallar istifadəçiyə
+  bağlanmalı və CharacterBible bazaya köçürülməlidir.
+- **Rate limit** — API açarı başına sorğu limiti.
 
-## 5. Faza 4 — data loop
-- Baxış / retention datasını topla.
-- Hansı stil/uzunluq/modelin daha yaxşı işlədiyini öyrən → seçimə qaytar.
+## 5. Faza 4 — data loop: qalan işlər
+Hazırdır: qapalı beta (dəvət kodu), metrika qəbulu, retention-dan öyrənən video həddi.
+Qalan:
+- **YouTube Analytics API** — metrikaları əl ilə göndərmək əvəzinə avtomatik çək.
+- Öyrənməni genişləndir: video uzunluğu, səhnə sayı, stil, thumbnail (CTR) üzrə.
+- 3–5 beta kreatoru real dəvət et, ilk retention datasını topla.
