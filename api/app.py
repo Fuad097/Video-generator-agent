@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException
@@ -17,13 +18,14 @@ from core import billing
 from workers.jobs import create_job
 from workers.queue import submit
 
-app = FastAPI(title="Video Generator Agent", version="0.3.0")
-WEB_DIR = Path(__file__).resolve().parent.parent / "web"
-
-
-@app.on_event("startup")
-def _startup() -> None:
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
     init_db()
+    yield
+
+
+app = FastAPI(title="Video Generator Agent", version="0.3.0", lifespan=lifespan)
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
 
 class SignupIn(BaseModel):
