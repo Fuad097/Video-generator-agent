@@ -61,13 +61,15 @@ Bu repo **scaffold**-dır (Faza 0/1). Node-lar işlək struktura malikdir, amma 
 
 ## Yol xəritəsi
 
-| Faza | Əsas iş | Gate |
-|------|---------|------|
-| 0 | CLI pipeline, 1 kanal DNA | 1 tam video əl ilə |
-| 1 | story_parser + şəkil + TTS + ffmpeg; CharacterBible v1 | prompt → video fayl |
-| 2 | model_router + consistency + polish | ardıcıl personaj |
-| 3 | SaaS (web, auth, Stripe, queue, publish) | ilk ödənişli istifadəçi |
-| 4 | beta kreatorlar, data loop | retention datası |
+| Faza | Status | Əsas iş | Gate |
+|------|--------|---------|------|
+| 0 | ✅ | CLI pipeline, 1 kanal DNA | 1 tam video əl ilə |
+| 1 | ✅ | story_parser + şəkil + TTS + ffmpeg; CharacterBible v1 | prompt → video fayl |
+| 2 | ✅ | model_router (səhnə analizi) + consistency (seed lock) + fade polish | ardıcıl personaj |
+| 3 | ⬜ | SaaS (web, auth, Stripe, queue, publish) | ilk ödənişli istifadəçi |
+| 4 | ⬜ | beta kreatorlar, data loop | retention datası |
+
+> Qeyd: real model provayderləri hələ bağlı deyil (placeholder ilə işləyir) — bax `NOTES.md`.
 
 ## Lisenziya
 
