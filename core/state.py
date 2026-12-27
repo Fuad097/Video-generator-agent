@@ -22,6 +22,7 @@ class VideoState(TypedDict, total=False):
     # --- giriş ---
     prompt: str
     channel_id: str
+    job_id: str           # SaaS işi (CLI-də boş)
 
     # --- story_parser çıxışı ---
     title: str

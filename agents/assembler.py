@@ -9,7 +9,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from core.config import settings
+from core.paths import job_dir
 from core.state import VideoState
 
 W, H = 1280, 720
@@ -47,7 +47,7 @@ def _scene_clip(image: str, audio: str, out: str) -> None:
 
 def assembler(state: VideoState) -> VideoState:
     channel = state.get("channel_id", "video")
-    base = Path(settings.output_dir) / channel
+    base = job_dir(state)
     clips_dir = base / "clips"
     clips_dir.mkdir(parents=True, exist_ok=True)
 

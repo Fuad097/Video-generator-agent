@@ -5,16 +5,13 @@ pullu model provayderləri ilə əvəzlənir.
 """
 from __future__ import annotations
 
-from pathlib import Path
-
-from core.config import settings
+from core.paths import job_dir
 from core.state import VideoState
 from core.providers.factory import get_image_provider, get_tts_provider
 
 
 def scene_generator(state: VideoState) -> VideoState:
-    channel = state.get("channel_id", "video")
-    out_dir = Path(settings.output_dir) / channel / "scenes"
+    out_dir = job_dir(state) / "scenes"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     images = get_image_provider()
