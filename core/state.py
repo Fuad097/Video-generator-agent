@@ -8,7 +8,11 @@ class Scene(TypedDict, total=False):
     index: int
     narration: str        # bu səhnənin danışıq mətni
     visual_prompt: str    # şəkil/video üçün prompt
-    model: str            # model_router tərəfindən seçilir
+    model: str            # model_router: "image" | "video"
+    tier: str             # model_router: "standard" | "high" (xərc/keyfiyyət)
+    characters: list[str]  # consistency: bu səhnədə görünən personajlar
+    seed: int             # consistency: ardıcıllıq üçün sabit seed
+    voice_id: str         # consistency: TTS səs identifikatoru
     image_path: str       # scene_generator çıxışı
     audio_path: str       # scene_generator çıxışı (TTS)
     clip_path: str        # assembler aralıq çıxışı
