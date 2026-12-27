@@ -1,0 +1,15 @@
+# Orchestration
+langgraph>=0.2
+langchain-core>=0.3
+
+# Config / data models
+pydantic>=2
+python-dotenv>=1
+
+# Media assembly
+ffmpeg-python>=0.2
+
+# Add provider SDKs as you implement core/providers/*, e.g.:
+# openai>=1.0
+# elevenlabs>=1.0
+# google-api-python-client>=2.0   # YouTube Data API v3

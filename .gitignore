@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Env / secrets
+.env
+*.key
+
+# Generated media / outputs
+output/
+*.mp4
+*.wav
+*.mp3
+*.png
+*.jpg
+!docs/**/*.png
+
+# OS
+.DS_Store
