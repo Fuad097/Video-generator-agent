@@ -27,6 +27,19 @@ prompt
 
 LangGraph `StateGraph` üzərində qurulub; mərkəzi vəziyyət `core/state.py::VideoState`.
 
+## Hansı dil və niyə — Python
+
+Bu layihə **Python** ilə yazılıb. Səbəblər:
+
+- **Agent ekosistemi Python-first-dir.** LangGraph/LangChain, agent orkestrasiyasının
+  əsas alətləri, əvvəlcə Python üçün qurulub — nümunələr, pluginlər və icma dəstəyi burada ən güclüdür.
+- **AI + media kitabxanaları ən zəngin Python-dadır.** Model SDK-ları (LLM, şəkil, video, TTS),
+  `ffmpeg` bağlayıcıları, şəkil emalı (Pillow/OpenCV) və data alətləri hamısı birinci Python-da gəlir.
+- **Solo builder üçün sürətli iterasiya.** Az kod, dinamik tiplər və `pydantic` ilə məlumat
+  modelləri MVP-ni tez qurmağa imkan verir — Faza 0–2 üçün ideal.
+- **SaaS qatı ayrıdır.** Backend (FastAPI) da Python-dadır; yalnız istifadəçi interfeysi
+  (Faza 3, `web/`) TypeScript/Next.js olacaq. Beləcə bütün agent məntiqi tək dildə qalır.
+
 ## Quraşdırma
 
 ```bash
