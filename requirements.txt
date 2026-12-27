@@ -6,8 +6,9 @@ langchain-core>=0.3
 pydantic>=2
 python-dotenv>=1
 
-# Media assembly
+# Media / assets
 ffmpeg-python>=0.2
+Pillow>=10   # placeholder şəkil generatoru (core/providers/image_placeholder.py)
 
 # Add provider SDKs as you implement core/providers/*, e.g.:
 # openai>=1.0
