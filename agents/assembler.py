@@ -5,6 +5,7 @@ bir yerə birləşdirilir. Son addımda audio normallaşdırma (loudnorm) tətbi
 """
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -12,17 +13,34 @@ from core.config import settings
 from core.state import VideoState
 
 W, H = 1280, 720
+FADE = 0.3  # səhnə başı/sonu yumşaq keçid müddəti (saniyə)
 
 
 def _run(cmd: list[str]) -> None:
     subprocess.run(cmd, check=True, capture_output=True)
 
 
+def _duration(path: str) -> float:
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "json", path],
+        check=True, capture_output=True, text=True,
+    ).stdout
+    return float(json.loads(out)["format"]["duration"])
+
+
 def _scene_clip(image: str, audio: str, out: str) -> None:
+    dur = _duration(audio)
+    vf = f"scale={W}:{H}"
+    af = "anull"
+    if dur > 2 * FADE:  # fade yalnız kifayət qədər uzun səhnədə
+        out_st = round(dur - FADE, 3)
+        vf += f",fade=t=in:st=0:d={FADE},fade=t=out:st={out_st}:d={FADE}"
+        af = f"afade=t=in:st=0:d={FADE},afade=t=out:st={out_st}:d={FADE}"
     _run([
         "ffmpeg", "-y", "-loop", "1", "-i", image, "-i", audio,
         "-c:v", "libx264", "-tune", "stillimage", "-pix_fmt", "yuv420p",
-        "-vf", f"scale={W}:{H}", "-c:a", "aac", "-b:a", "192k",
+        "-vf", vf, "-af", af, "-c:a", "aac", "-b:a", "192k",
         "-shortest", out,
     ])
 
