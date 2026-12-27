@@ -1,0 +1,16 @@
+{
+  "channel_id": "kids_tales",
+  "genre": "kids_tales",
+  "tone": "isti, nağılvari, sakit",
+  "visual_style_prompt": "yumşaq akvarel üslubu, isti işıq, uşaq nağılı illüstrasiyası",
+  "voice_id": "",
+  "aspect_ratio": "16:9",
+  "characters": [
+    {
+      "name": "Balaca tülkü Nara",
+      "description": "narıncı xəzli, böyük gözlü, mavi şərfli balaca tülkü",
+      "reference_image_paths": [],
+      "seed": 12345
+    }
+  ]
+}
