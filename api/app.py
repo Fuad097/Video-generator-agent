@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from api.auth import current_user, register
 from core.db import connect, init_db
 from core.pipeline import plan
-from core import billing
+from core import analytics, billing
 from workers.jobs import create_job
 from workers.queue import submit
 
@@ -102,6 +102,32 @@ def get_video(job_id: str, user=Depends(current_user)):
     if row["status"] != "done" or not row["video_path"]:
         raise HTTPException(409, "Video hələ hazır deyil")
     return FileResponse(row["video_path"], media_type="video/mp4")
+
+
+class MetricsIn(BaseModel):
+    views: int = Field(ge=0)
+    avg_view_pct: float = Field(ge=0, le=100)   # retention
+    ctr: float | None = Field(default=None, ge=0, le=100)
+
+
+@app.post("/jobs/{job_id}/metrics", status_code=201)
+def post_metrics(job_id: str, body: MetricsIn, user=Depends(current_user)):
+    """Faza 4: YouTube performansını qeyd et və kanalın routing-ini yenidən öyrən."""
+    row = _own_job(job_id, user)
+    if row["status"] != "done":
+        raise HTTPException(409, "Metrika yalnız hazır video üçün qəbul olunur")
+    analytics.record_metrics(job_id, body.views, body.avg_view_pct, body.ctr)
+    threshold = analytics.learn_threshold(row["channel_id"])
+    return {"recorded": True, "video_threshold": threshold}
+
+
+@app.get("/analytics/{channel_id}")
+def get_analytics(channel_id: str, user=Depends(current_user)):
+    return {
+        "channel_id": channel_id,
+        "groups": analytics.summary(channel_id, user_id=user["id"]),
+        "video_threshold": analytics.get_video_threshold(channel_id),
+    }
 
 
 @app.post("/billing/checkout")
