@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Generator Agent</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#666; --line:#e2e2e2; --accent:#2f6fde; --bg:#fafafa; }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.6 system-ui, sans-serif; color: var(--ink); background: var(--bg); margin: 0; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 10px 0 4px; }
+  input, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  textarea { min-height: 120px; resize: vertical; }
+  button { margin-top: 12px; padding: 10px 16px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); margin-left: 8px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > div { flex: 1 1 200px; }
+  .msg { font-size: 14px; margin-top: 10px; min-height: 1.2em; }
+  .err { color: #b42318; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  video { width: 100%; margin-top: 12px; border-radius: 8px; background: #000; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Video Generator Agent</h1>
+  <p class="sub">Hekayəni danış — agent YouTube-a hazır video qursun.</p>
+
+  <section>
+    <h2>1. Hesab</h2>
+    <div class="row">
+      <div><label for="email">Email</label><input id="email" type="email"></div>
+      <div><label for="invite">Dəvət kodu (beta)</label><input id="invite"></div>
+    </div>
+    <button id="signup">Qeydiyyat</button>
+    <label for="apikey">API açarı</label>
+    <input id="apikey" placeholder="vga_...">
+    <p class="msg" id="acct-msg" aria-live="polite"></p>
+  </section>
+
+  <section>
+    <h2>2. Hekayə</h2>
+    <label for="channel">Kanal</label>
+    <input id="channel" value="kids_tales">
+    <label for="prompt">Hekayə</label>
+    <textarea id="prompt">Balaca tülkü Nara itmiş ulduzunu axtarır. Nara meşədə sürətlə qaçdı. Nəhayət ulduzu göydə tapdı.</textarea>
+    <button id="estimate" class="ghost" style="margin-left:0">Xərci hesabla</button>
+    <button id="submit">Video yarat</button>
+    <p class="msg" id="job-msg" aria-live="polite"></p>
+    <video id="player" controls hidden></video>
+  </section>
+
+  <section>
+    <h2>3. İşlərim</h2>
+    <table><thead><tr><th>İş</th><th>Status</th><th>Kredit</th><th>Səhnə</th></tr></thead>
+    <tbody id="jobs"></tbody></table>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const key = () => $("apikey").value.trim();
+try { $("apikey").value = localStorage.getItem("vga_key") || ""; } catch (e) {}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", "X-API-Key": key(), ...(opts.headers || {}) } });
+  if (!res.ok) { const b = await res.json().catch(() => ({})); throw new Error(b.detail || res.status); }
+  return res;
+}
+function say(id, text, bad) { $(id).textContent = text; $(id).className = "msg" + (bad ? " err" : ""); }
+function body() { return JSON.stringify({ channel_id: $("channel").value.trim(), prompt: $("prompt").value.trim() }); }
+
+async function refreshMe() {
+  if (!key()) return;
+  try { const me = await (await api("/me")).json(); say("acct-msg", `${me.email} · ${me.credits} kredit`); loadJobs(); }
+  catch (e) { say("acct-msg", "API açarı etibarsızdır", true); }
+}
+
+$("signup").onclick = async () => {
+  try {
+    const r = await (await api("/users", { method: "POST", body: JSON.stringify({ email: $("email").value.trim(), invite_code: $("invite").value.trim() || null }) })).json();
+    $("apikey").value = r.api_key;
+    try { localStorage.setItem("vga_key", r.api_key); } catch (e) {}
+    refreshMe();
+  } catch (e) { say("acct-msg", e.message, true); }
+};
+$("apikey").onchange = () => { try { localStorage.setItem("vga_key", key()); } catch (e) {} refreshMe(); };
+
+$("estimate").onclick = async () => {
+  try { const r = await (await api("/estimate", { method: "POST", body: body() })).json();
+    say("job-msg", `${r.scenes.length} səhnə · ${r.cost} kredit (${r.scenes.map(s => s.model + "/" + s.tier).join(", ")})`); }
+  catch (e) { say("job-msg", e.message, true); }
+};
+
+$("submit").onclick = async () => {
+  try { const r = await (await api("/jobs", { method: "POST", body: body() })).json();
+    say("job-msg", `İş növbədədir: ${r.job_id}`); poll(r.job_id); }
+  catch (e) { say("job-msg", e.message, true); }
+};
+
+async function poll(id) {
+  const job = await (await api(`/jobs/${id}`)).json();
+  if (job.status === "queued" || job.status === "running") { say("job-msg", `${id}: ${job.status}…`); setTimeout(() => poll(id), 1500); return; }
+  loadJobs(); refreshMe();
+  if (job.status === "failed") { say("job-msg", `Uğursuz: ${job.error}`, true); return; }
+  say("job-msg", `Hazırdır: ${job.scene_count} səhnə, ${job.cost} kredit`);
+  const blob = await (await api(`/jobs/${id}/video`)).blob();
+  $("player").src = URL.createObjectURL(blob); $("player").hidden = false;
+}
+
+async function loadJobs() {
+  const jobs = await (await api("/jobs")).json();
+  const tbody = $("jobs"); tbody.textContent = "";
+  for (const j of jobs) {
+    const tr = document.createElement("tr");
+    for (const v of [j.id, j.status, j.cost, j.scene_count ?? "–"]) { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); }
+    tbody.appendChild(tr);
+  }
+}
+refreshMe();
+</script>
+</body>
+</html>
