@@ -66,10 +66,50 @@ Bu repo **scaffold**-dır (Faza 0/1). Node-lar işlək struktura malikdir, amma 
 | 0 | ✅ | CLI pipeline, 1 kanal DNA | 1 tam video əl ilə |
 | 1 | ✅ | story_parser + şəkil + TTS + ffmpeg; CharacterBible v1 | prompt → video fayl |
 | 2 | ✅ | model_router (səhnə analizi) + consistency (seed lock) + fade polish | ardıcıl personaj |
-| 3 | ⬜ | SaaS (web, auth, Stripe, queue, publish) | ilk ödənişli istifadəçi |
-| 4 | ⬜ | beta kreatorlar, data loop | retention datası |
+| 3 | ✅ | FastAPI SaaS: API-key auth, kredit sistemi, arxa plan növbəsi, veb UI | ilk ödənişli istifadəçi (Stripe gözləyir) |
+| 4 | ✅ | qapalı beta (dəvət kodu), metrika qəbulu, retention-dan öyrənən routing | retention datası |
 
-> Qeyd: real model provayderləri hələ bağlı deyil (placeholder ilə işləyir) — bax `NOTES.md`.
+> Qeyd: real model provayderləri, Stripe və YouTube API hələ bağlı deyil — bax `NOTES.md`.
+
+## SaaS serveri (Faza 3)
+
+```bash
+export BETA_CODES=BETA2027        # boş qalsa qeydiyyat hamıya açıqdır
+uvicorn api.app:app --reload      # http://127.0.0.1:8000  -> veb UI
+```
+
+| Endpoint | Nə edir |
+|----------|---------|
+| `POST /users` | qeydiyyat (email + dəvət kodu) → API açarı + 20 pulsuz kredit |
+| `GET /me` | email, kredit balansı |
+| `POST /estimate` | render etmədən səhnələri və kredit xərcini göstərir |
+| `POST /jobs` | video işini növbəyə qoyur |
+| `GET /jobs`, `GET /jobs/{id}` | işlərin siyahısı və statusu |
+| `GET /jobs/{id}/video` | hazır mp4 |
+| `POST /jobs/{id}/metrics` | YouTube baxış/retention/CTR (Faza 4) |
+| `GET /analytics/{channel}` | kanalın performans xülasəsi və öyrənilmiş hədd |
+
+Bütün sorğular (qeydiyyatdan başqa) `X-API-Key` header-i tələb edir.
+
+**Kredit qiymətləri (səhnə başına):** şəkil/standard 1 · şəkil/high 2 · video/standard 3 · video/high 5.
+Kredit render-dən əvvəl atomik çıxılır, render uğursuz olarsa geri qaytarılır.
+
+## Data loop (Faza 4)
+
+Hər hazır video üçün YouTube metrikası (`avg_view_pct` = retention) göndərilir. Sistem kanalın
+videolarını "video-ağır" və "şəkil-ağır" qruplara bölüb retention-u müqayisə edir:
+
+- video-ağır qrup 5+ bənd yaxşıdırsa → daha çox səhnə video modelinə gedir (hədd 1)
+- şəkil-ağır qrup yaxşıdırsa → ucuz şəklə üstünlük (hədd 3, xərc azalır)
+- hər qrupda 2-dən az video varsa → dəyişiklik yoxdur (hədd 2)
+
+`model_router` bu həddi hər yeni videoda avtomatik oxuyur.
+
+## Testlər
+
+```bash
+pytest -q     # 18 test: node-lar, API, kredit, data loop
+```
 
 ## Lisenziya
 
