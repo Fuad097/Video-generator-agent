@@ -22,5 +22,12 @@ class Settings:
     youtube_client_secret: str = os.getenv("YOUTUBE_CLIENT_SECRET", "")
     output_dir: str = os.getenv("OUTPUT_DIR", "./output")
 
+    # --- Faza 3: SaaS ---
+    db_path: str = os.getenv("DB_PATH", "./data/app.db")
+    queue_mode: str = os.getenv("QUEUE_MODE", "thread")  # thread | inline
+    free_credits: int = int(os.getenv("FREE_CREDITS", "20"))
+    # Faza 4: beta — vergüllə ayrılmış dəvət kodları; boşdursa qeydiyyat açıqdır
+    beta_codes: str = os.getenv("BETA_CODES", "")
+
 
 settings = Settings()
