@@ -1,20 +1,44 @@
-"""2. Ən uyğun modeli seç — hər səhnə üçün keyfiyyət/xərc balansı.
+"""2. Ən uyğun modeli seç — səhnə analizinə görə model + xərc tier-i.
 
-Moat hissəsi: dramatik açar səhnələr bahalı video modelinə, sadə
-keçidlər ucuz şəkil (Ken-Burns) yoluna yönəldilir.
+Moat + xərc nəzarəti: hərəkətli/dramatik açar səhnələr bahalı video modelinə
+və "high" tier-ə, sakit təsviri səhnələr ucuz şəklə və "standard" tier-ə gedir.
 """
 from __future__ import annotations
 
 from core.state import VideoState
 
+# Hərəkət/dinamika siqnalları (AZ + EN) — video modeli üçün güclü işarə.
+_MOTION = (
+    "qaç", "uç", "düş", "hərəkət", "döyüş", "partla", "yıxıl", "sıçra",
+    "run", "fly", "fall", "jump", "fight", "explode", "chase", "race",
+)
 
-def _route(narration: str) -> str:
-    # TODO: daha ağıllı siqnallar (uzunluq, hərəkət, dialoq, emosiya).
-    # İlkin qayda: uzun/dramatik səhnə -> video modeli, qısa -> şəkil.
-    return "video" if len(narration) > 160 else "image"
+
+def _motion_score(text: str) -> int:
+    low = (text or "").lower()
+    return sum(1 for w in _MOTION if w in low)
+
+
+def _has_dialogue(text: str) -> bool:
+    return any(q in (text or "") for q in ('"', "“", "«", "—"))
+
+
+def _analyze(scene: dict, is_key: bool) -> tuple[str, str]:
+    narration = scene.get("narration", "")
+    score = _motion_score(narration)
+    score += 1 if len(narration) > 160 else 0
+    score += 1 if _has_dialogue(narration) else 0
+    score += 1 if is_key else 0  # ilk/son səhnə həmişə vacibdir
+
+    model = "video" if score >= 2 else "image"
+    tier = "high" if (is_key or score >= 3) else "standard"
+    return model, tier
 
 
 def model_router(state: VideoState) -> VideoState:
-    for scene in state.get("scenes", []):
-        scene["model"] = _route(scene.get("narration", ""))
+    scenes = state.get("scenes", [])
+    last = len(scenes) - 1
+    for i, scene in enumerate(scenes):
+        is_key = i == 0 or i == last
+        scene["model"], scene["tier"] = _analyze(scene, is_key)
     return state
